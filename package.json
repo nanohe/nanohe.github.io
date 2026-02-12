@@ -5,7 +5,9 @@
   "scripts": {
     "build": "hexo generate",
     "clean": "hexo clean",
-    "server": "hexo server"
+    "server": "hexo server",
+    "comments-api": "node server/comments-api.mjs",
+    "dev": "concurrently \"hexo server\" \"npm run comments-api\""
   },
   "hexo": {
     "version": "8.1.1"
@@ -22,6 +24,10 @@
     "hexo-renderer-marked": "^7.0.0",
     "hexo-renderer-stylus": "^3.0.1",
     "hexo-server": "^3.0.0",
-    "hexo-theme-landscape": "^1.0.0"
+    "hexo-theme-landscape": "^1.0.0",
+    "lowdb": "^7.0.1",
+    "express": "^4.21.0",
+    "cors": "^2.8.5",
+    "concurrently": "^9.0.1"
   }
 }

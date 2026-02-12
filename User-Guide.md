@@ -41,6 +41,42 @@
 
 ---
 
+---
+
+## Comments (lowdb)
+
+Comments are stored in `data/comments.json` using lowdb.
+
+### Local development
+
+```bash
+# Terminal 1: Hexo server
+npm run server
+
+# Terminal 2: Comments API
+npm run comments-api
+```
+
+Or run both: `npm run dev`
+
+### Production
+
+1. Run the comments API on your server (e.g. via pm2):
+   ```bash
+   pm2 start npm --name "comments-api" -- run comments-api
+   ```
+
+2. Set `api_url` in `_config.yml` to your server:
+   ```yaml
+   comments_lowdb:
+     enable: true
+     api_url: "http://82.156.237.95:4001"  # or your API URL
+   ```
+
+3. Rebuild: `hexo clean && hexo generate`
+
+---
+
 ## Delete Article (`delete-article.sh`)
 
 ### 删除命令
