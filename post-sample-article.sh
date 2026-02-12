@@ -1,37 +1,44 @@
 #!/bin/bash
 #
-# Post Sample-Article.md to remote Hexo blog
-# Usage: ./post-sample-article.sh [deploy-method]
+# Post a .md file from source/_posts/ to remote Hexo blog
+# Usage: ./post-sample-article.sh <post-file> [deploy-method]
+#   post-file:     e.g. Web-Game-Design-Learning-Path.md (required)
 #   deploy-method: rsync | git (default: rsync)
 #
-# Required: Set REMOTE_SERVER before running, e.g.:
-#   export REMOTE_SERVER="root@myRemoteIP"
+# Example: ./post-sample-article.sh Web-Game-Design-Learning-Path.md
 #
-# Optional: Set REMOTE_PATH if different from default (where nginx/apache serves from):
+# Optional: Set REMOTE_PATH if different from default:
 #   export REMOTE_PATH="/var/www/html"
 #
 
 set -e
 
+# Remote server (override by exporting before running)
+export REMOTE_SERVER="${REMOTE_SERVER:-root@82.156.237.95}"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-POST_FILE="Sample-Article.md"
+POST_FILE="${1:?Usage: $0 <post-file> [deploy-method]
+  Example: $0 Web-Game-Design-Learning-Path.md}"
+# Ensure .md extension
+[[ "$POST_FILE" == *.md ]] || POST_FILE="${POST_FILE}.md"
 POST_PATH="${SCRIPT_DIR}/source/_posts/${POST_FILE}"
 
-# Default deploy method
-DEPLOY_METHOD="${1:-rsync}"
+# Deploy method (second arg)
+DEPLOY_METHOD="${2:-rsync}"
 
-echo "=== Post Sample-Article to Remote Hexo Blog ==="
+echo "=== Post ${POST_FILE} to Remote Hexo Blog ==="
 
-# Check if Sample-Article.md exists; create if not
+# Check if post exists; create if not
 if [[ ! -f "$POST_PATH" ]]; then
+    POST_TITLE="${POST_FILE%.md}"
     echo "Creating ${POST_FILE}..."
     cd "$SCRIPT_DIR"
-    hexo new post "Sample-Article"
+    hexo new post "$POST_TITLE"
     if [[ ! -f "$POST_PATH" ]]; then
         echo "Error: Failed to create post. Check that hexo is installed (npm install -g hexo-cli)."
         exit 1
     fi
-    echo "Created source/_posts/Sample-Article.md - edit it before deploying if needed."
+    echo "Created source/_posts/${POST_FILE} - edit it before deploying if needed."
 else
     echo "Found ${POST_FILE} in source/_posts/"
 fi
@@ -61,7 +68,7 @@ elif [[ "$DEPLOY_METHOD" == "git" ]]; then
     fi
     echo "Pushing to GitHub..."
     git add .
-    git commit -m "Post Sample-Article: $(date '+%Y-%m-%d %H:%M')" || true
+    git commit -m "Post ${POST_FILE}: $(date '+%Y-%m-%d %H:%M')" || true
     git push origin main
     echo "Deploying to server..."
     ssh "${REMOTE_SERVER}" "cd /var/www/nano-blog && git pull origin main && hexo clean && hexo generate && pm2 restart all"
