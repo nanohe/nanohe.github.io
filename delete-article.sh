@@ -1,10 +1,9 @@
 #!/bin/bash
 #
 # Delete an article from the Hexo blog (moves to .archive/ with resources)
-# Usage: ./delete-article.sh [article-path] [deploy-method]
-#   article-path:  optional; e.g. /2026/02/12/Web-Game-Design-Learning-Path/ or Web-Game-Design-Learning-Path
-#                  if omitted: interactive selection from post list
-#   deploy-method: rsync | git (default: rsync)
+# Usage: ./delete-article.sh [article-path]
+#   article-path: optional; e.g. /2026/02/12/Web-Game-Design-Learning-Path/ or Web-Game-Design-Learning-Path
+#                 if omitted: interactive selection from post list
 #
 # Examples:
 #   ./delete-article.sh                           # Interactive: list posts, pick one to delete
@@ -30,16 +29,8 @@ REMOTE_USER="${REMOTE_USER:-root}"
 REMOTE_HOST="${REMOTE_HOST:-81.68.89.115}"
 export REMOTE_SERVER="${REMOTE_SERVER:-${REMOTE_USER}@${REMOTE_HOST}}"
 
-# Parse args: [article-path] [deploy-method]
-ARG1="${1:-}"
-ARG2="${2:-}"
-if [[ "$ARG1" == "rsync" || "$ARG1" == "git" ]]; then
-    INPUT_PATH=""
-    DEPLOY_METHOD="$ARG1"
-else
-    INPUT_PATH="$ARG1"
-    DEPLOY_METHOD="${ARG2:-rsync}"
-fi
+# Parse args: [article-path]
+INPUT_PATH="${1:-}"
 
 POSTS_DIR="${SCRIPT_DIR}/source/_posts"
 ARCHIVE_DIR="${SCRIPT_DIR}/.archive"
@@ -154,40 +145,17 @@ cd "$SCRIPT_DIR"
 echo "Building Hexo..."
 hexo clean && hexo generate
 
-# Deploy
+# Deploy via rsync
 REMOTE_PATH="${REMOTE_PATH:-/var/www/nano-blog/public}"
-if [[ "$DEPLOY_METHOD" == "rsync" ]]; then
-    if [[ -z "${REMOTE_SERVER}" ]]; then
-        echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
-        exit 1
-    fi
-    echo "Deploying via rsync to ${REMOTE_SERVER}:${REMOTE_PATH}/"
-    REMOTE_PARENT="$(dirname "${REMOTE_PATH}")"
-    if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
-        sshpass -p "${REMOTE_PASSWORD}" rsync -avz -e "ssh -o StrictHostKeyChecking=no" --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
-    else
-        rsync -avz --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
-    fi
-    echo "Done! Article removed from remote server."
-
-elif [[ "$DEPLOY_METHOD" == "git" ]]; then
-    if [[ -z "${REMOTE_SERVER}" ]]; then
-        echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
-        exit 1
-    fi
-    echo "Pushing to GitHub..."
-    git add .
-    git commit -m "Delete article ${SLUG}: $(date '+%Y-%m-%d %H:%M')" || true
-    git push origin main
-    echo "Deploying to server..."
-    if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
-        sshpass -p "${REMOTE_PASSWORD}" ssh -o StrictHostKeyChecking=no "${REMOTE_SERVER}" "cd /var/www/nano-blog && git pull origin main && hexo clean && hexo generate && pm2 restart all"
-    else
-        ssh "${REMOTE_SERVER}" "cd /var/www/nano-blog && git pull origin main && hexo clean && hexo generate && pm2 restart all"
-    fi
-    echo "Done! Article removed from blog."
-
-else
-    echo "Error: Unknown deploy method '$DEPLOY_METHOD'. Use 'rsync' or 'git'."
+if [[ -z "${REMOTE_SERVER}" ]]; then
+    echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
     exit 1
 fi
+echo "Deploying via rsync to ${REMOTE_SERVER}:${REMOTE_PATH}/"
+REMOTE_PARENT="$(dirname "${REMOTE_PATH}")"
+if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
+    sshpass -p "${REMOTE_PASSWORD}" rsync -avz -e "ssh -o StrictHostKeyChecking=no" --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
+else
+    rsync -avz --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
+fi
+echo "Done! Article removed from remote server."

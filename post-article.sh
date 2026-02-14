@@ -1,13 +1,11 @@
 #!/bin/bash
 #
-# Build and deploy Hexo blog to remote server
-# Usage: ./post-article.sh [post-file] [deploy-method]
-#   post-file:     optional, e.g. Web-Game-Design-Learning-Path.md (if omitted: build all & deploy)
-#   deploy-method: rsync | git (default: rsync)
+# Build and deploy Hexo blog to remote server via rsync
+# Usage: ./post-article.sh [post-file]
+#   post-file: optional, e.g. Web-Game-Design-Learning-Path.md (if omitted: build all & deploy)
 #
 # Examples:
-#   ./post-article.sh                           # Build all MD→HTML, rsync incremental deploy
-#   ./post-article.sh git                       # Build all, deploy via git
+#   ./post-article.sh                           # Build all MD→HTML, rsync deploy
 #   ./post-article.sh Web-Game-Design-Learning-Path.md   # Create/update post, build & deploy
 #
 # Optional: Set REMOTE_PATH if different from default:
@@ -30,21 +28,8 @@ REMOTE_USER="${REMOTE_USER:-root}"
 REMOTE_HOST="${REMOTE_HOST:-81.68.89.115}"
 export REMOTE_SERVER="${REMOTE_SERVER:-${REMOTE_USER}@${REMOTE_HOST}}"
 
-# Parse args: [post-file] [deploy-method]
-# One arg: post file (.md) or deploy method (rsync|git)
-# Two args: post file + deploy method
-ARG1="${1:-}"
-ARG2="${2:-}"
-if [[ "$ARG1" == "rsync" || "$ARG1" == "git" ]]; then
-    POST_FILE=""
-    DEPLOY_METHOD="$ARG1"
-elif [[ -n "$ARG2" && ("$ARG2" == "rsync" || "$ARG2" == "git") ]]; then
-    POST_FILE="$ARG1"
-    DEPLOY_METHOD="$ARG2"
-else
-    POST_FILE="$ARG1"
-    DEPLOY_METHOD="${ARG2:-rsync}"
-fi
+# Parse args: [post-file]
+POST_FILE="${1:-}"
 
 # Normalize POST_FILE if provided
 if [[ -n "$POST_FILE" ]]; then
@@ -86,41 +71,17 @@ cd "$SCRIPT_DIR"
 echo "Building Hexo..."
 hexo clean && hexo generate
 
-# Deploy
+# Deploy via rsync
 REMOTE_PATH="${REMOTE_PATH:-/var/www/nano-blog/public}"
-if [[ "$DEPLOY_METHOD" == "rsync" ]]; then
-    if [[ -z "${REMOTE_SERVER}" ]]; then
-        echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
-        exit 1
-    fi
-    echo "Deploying via rsync to ${REMOTE_SERVER}:${REMOTE_PATH}/"
-    REMOTE_PARENT="$(dirname "${REMOTE_PATH}")"
-    if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
-        sshpass -p "${REMOTE_PASSWORD}" rsync -avz -e "ssh -o StrictHostKeyChecking=no" --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
-    else
-        rsync -avz --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
-    fi
-    echo "Done! Blog updated on remote server."
-
-elif [[ "$DEPLOY_METHOD" == "git" ]]; then
-    if [[ -z "${REMOTE_SERVER}" ]]; then
-        echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
-        exit 1
-    fi
-    echo "Pushing to GitHub..."
-    git add .
-    COMMIT_MSG="${POST_FILE:+Post ${POST_FILE}: }Deploy $(date '+%Y-%m-%d %H:%M')"
-    git commit -m "$COMMIT_MSG" || true
-    git push origin main
-    echo "Deploying to server..."
-    if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
-        sshpass -p "${REMOTE_PASSWORD}" ssh -o StrictHostKeyChecking=no "${REMOTE_SERVER}" "cd /var/www/nano-blog && git pull origin main && hexo clean && hexo generate && pm2 restart all"
-    else
-        ssh "${REMOTE_SERVER}" "cd /var/www/nano-blog && git pull origin main && hexo clean && hexo generate && pm2 restart all"
-    fi
-    echo "Done! Visit your blog."
-
-else
-    echo "Error: Unknown deploy method '$DEPLOY_METHOD'. Use 'rsync' or 'git'."
+if [[ -z "${REMOTE_SERVER}" ]]; then
+    echo "Error: Set REMOTE_SERVER (e.g. export REMOTE_SERVER=root@myRemoteIP)"
     exit 1
 fi
+echo "Deploying via rsync to ${REMOTE_SERVER}:${REMOTE_PATH}/"
+REMOTE_PARENT="$(dirname "${REMOTE_PATH}")"
+if [[ -n "${REMOTE_PASSWORD}" ]] && command -v sshpass &>/dev/null; then
+    sshpass -p "${REMOTE_PASSWORD}" rsync -avz -e "ssh -o StrictHostKeyChecking=no" --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
+else
+    rsync -avz --delete --rsync-path="mkdir -p ${REMOTE_PARENT} && rsync" public/ "${REMOTE_SERVER}:${REMOTE_PATH}/"
+fi
+echo "Done! Blog updated on remote server."

@@ -34,7 +34,7 @@ hexo.extend.injector.register(
 </section>
 <script>
 (function(){
-  var apiUrl="${apiUrl}";
+  var apiUrl=window.location.protocol+'//'+window.location.hostname+':4001';
   var articleId=window.location.pathname.replace(/^\\//,'').replace(/\\/?$/,'/');
   if(!articleId) articleId='/';
   var listEl=document.getElementById('comments-list');

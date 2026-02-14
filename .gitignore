@@ -9,3 +9,5 @@ public/
 data/
 .cache/
 .env
+_config.yml
+_config.landscape.yml

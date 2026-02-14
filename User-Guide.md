@@ -6,6 +6,22 @@
 
 ---
 
+## Remote Server Setup (首次部署)
+
+Complete checklist for setting up the blog on a new server (e.g. CentOS):
+
+1. **Copy project** to `/var/www/nano-blog` (git clone or rsync).
+2. **Install dependencies**: `npm install`
+3. **Build static files**: `npx hexo clean && npx hexo generate`  
+   (use `npx` — hexo is not installed globally)
+4. **Install PM2**: `npm install -g pm2` then `pm2 startup`
+5. **Start services**: `npm run pm2:start` then `pm2 save`
+6. **Configure `.env`** on your local machine for rsync deploy (REMOTE_USER, REMOTE_HOST, etc.)
+
+After setup, deploy from local: `./post-article.sh` (builds locally, rsyncs `public/` to server).
+
+---
+
 ## Post Article (`post-article.sh`)
 
 ### 编辑与预览
@@ -20,9 +36,7 @@
 
 ```bash
 ./post-article.sh                           # 无参数：全量生成 + rsync 增量部署
-./post-article.sh git                       # 全量生成 + git 部署
 ./post-article.sh hello-world               # 指定文章（新建则创建，再生成并部署）
-./post-article.sh hello-world git           # 指定文章 + git 部署
 ```
 
 ### 脚本逻辑
@@ -32,7 +46,6 @@
 | 1 | 若有 `post-file` 参数：检查 `source/_posts/<file>.md`，不存在则 `hexo new post` 创建；根据文件名更新 frontmatter 的 `title` |
 | 2 | `hexo clean && hexo generate`：全量将 MD 转成 HTML（Hexo 不支持单篇增量生成） |
 | 3 | **rsync**：同步 `public/` 到远程，只传输变更文件；`--delete` 保证远程与本地一致 |
-| 4 | **git**：`git push` 后 SSH 到远程执行 `git pull && hexo generate && pm2 restart all` |
 
 ### 环境变量
 
@@ -74,25 +87,33 @@ Production runs both services under PM2:
    pm2 startup    # follow the printed command
    ```
 
-2. **Start both services** – From the project root:
+2. **Before starting PM2** – Install dependencies and build (hexo is a local dependency, not global):
+   ```bash
+   cd /var/www/nano-blog
+   npm install
+   npx hexo clean && npx hexo generate   # use npx — hexo not in PATH
+   ```
+   > On remote server, `hexo` is not a global command. Always use `npx hexo` when running hexo manually.
+
+3. **Start both services** – From the project root:
    ```bash
    npm run pm2:start
    pm2 save
    ```
    Or directly: `pm2 start ecosystem.config.cjs`
 
-3. **Manage processes**:
+4. **Manage processes**:
    ```bash
    pm2 list              # view status
    npm run pm2:restart   # restart both after deploy
    npm run pm2:stop      # stop both
    ```
 
-4. **Set `api_url`** in `_config.yml` – Use your blog's public URL:
+5. **Set `api_url`** in `_config.yml` – Use your blog's public URL:
    - If Nginx proxies `/api` to 4001: `api_url: "http://81.68.89.115:4000"` (same origin)
    - If ports 4000 and 4001 are exposed directly: `api_url: "http://81.68.89.115:4001"`
 
-5. **Nginx proxy (optional)** – To serve blog and API from one port (e.g. 80), add inside `server { }`:
+6. **Nginx proxy (optional)** – To serve blog and API from one port (e.g. 80), add inside `server { }`:
    ```nginx
    location / {
        proxy_pass http://127.0.0.1:4000;
@@ -117,7 +138,6 @@ Production runs both services under PM2:
 
 ```bash
 ./delete-article.sh                        # 无参数：交互式列出文章，输入序号选择
-./delete-article.sh git                     # 交互式 + git 部署
 ./delete-article.sh hello-world             # 指定文章
 ./delete-article.sh /2026/02/12/hello-world/   # 完整 URL 路径亦可
 ```
@@ -130,7 +150,7 @@ Production runs both services under PM2:
 | 2 | **删除前确认**：`Delete "xxx"? [y/N]`，输入 `y` 才继续 |
 | 3 | **归档资源**：将 `source/_posts/<slug>/`（post_asset_folder）及 Markdown 中引用的 `source/images/` 图片一并移到 `.archive/<slug>_files/` |
 | 4 | **归档文章**：将 `source/_posts/<slug>.md` 移到 `.archive/`（若已存在同名则加时间戳） |
-| 5 | `hexo clean && hexo generate` + rsync 或 git 部署 |
+| 5 | `hexo clean && hexo generate` + rsync 部署 |
 
 ### 归档目录结构
 
@@ -143,8 +163,7 @@ Production runs both services under PM2:
 
 ### 部署方式
 
-- **rsync**（默认）：增量同步 `public/` 到远程，`--delete` 移除远程多余文件
-- **git**：提交删除变更并 push，远程 `git pull && hexo generate`
+- **rsync**：增量同步 `public/` 到远程，`--delete` 移除远程多余文件
 
 ---
 
