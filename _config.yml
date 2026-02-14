@@ -12,7 +12,7 @@ language: en
 timezone: "Asia/Shanghai"
 
 # URL
-url: http://82.156.237.95:4000
+url: http://81.68.89.115:4000
 permalink: :year/:month/:day/:title/
 permalink_defaults:
 pretty_urls:

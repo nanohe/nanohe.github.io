@@ -27,7 +27,7 @@ fi
 
 # Remote server (override by exporting before running)
 REMOTE_USER="${REMOTE_USER:-root}"
-REMOTE_HOST="${REMOTE_HOST:-82.156.237.95}"
+REMOTE_HOST="${REMOTE_HOST:-81.68.89.115}"
 export REMOTE_SERVER="${REMOTE_SERVER:-${REMOTE_USER}@${REMOTE_HOST}}"
 
 # Parse args: [article-path] [deploy-method]

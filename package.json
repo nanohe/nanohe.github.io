@@ -7,7 +7,10 @@
     "clean": "hexo clean",
     "server": "hexo server",
     "comments-api": "node server/comments-api.mjs",
-    "dev": "concurrently \"hexo server\" \"npm run comments-api\""
+    "dev": "concurrently \"hexo server\" \"npm run comments-api\"",
+    "pm2:start": "pm2 start ecosystem.config.cjs",
+    "pm2:stop": "pm2 stop ecosystem.config.cjs",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs"
   },
   "hexo": {
     "version": "8.1.1"

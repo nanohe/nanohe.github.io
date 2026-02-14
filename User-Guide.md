@@ -2,7 +2,7 @@
 
 ## Nano Dev Blog
 
-**Blog URL:** http://82.156.237.95:4000/
+**Blog URL:** http://81.68.89.115:4000/
 
 ---
 
@@ -32,7 +32,7 @@
 | 1 | 若有 `post-file` 参数：检查 `source/_posts/<file>.md`，不存在则 `hexo new post` 创建；根据文件名更新 frontmatter 的 `title` |
 | 2 | `hexo clean && hexo generate`：全量将 MD 转成 HTML（Hexo 不支持单篇增量生成） |
 | 3 | **rsync**：同步 `public/` 到远程，只传输变更文件；`--delete` 保证远程与本地一致 |
-| 4 | **git**：`git push` 后 SSH 到远程执行 `git pull && hexo generate` |
+| 4 | **git**：`git push` 后 SSH 到远程执行 `git pull && hexo generate && pm2 restart all` |
 
 ### 环境变量
 
@@ -59,16 +59,47 @@ npm run comments-api
 
 Or run both: `npm run dev`
 
-### Production
+### Production (PM2)
 
-1. Run the comments API on your server (e.g. via pm2):
+Production runs both services under PM2:
+
+| Service       | Port | Description        |
+|---------------|------|--------------------|
+| **Hexo blog** | 4000 | Static blog (Hexo server) |
+| **Comments API** | 4001 | Comment storage (Express + lowdb) |
+
+1. **First-time setup** – Install PM2 and enable startup (on CentOS/server):
    ```bash
-   pm2 start server/comments-api.mjs --name comments-api
-   pm2 save
+   npm install -g pm2
+   pm2 startup    # follow the printed command
    ```
 
-2. **Nginx proxy** (recommended): Add this inside your `server { }` block so `/api` proxies to the comments API. No need to expose port 4001.
+2. **Start both services** – From the project root:
+   ```bash
+   npm run pm2:start
+   pm2 save
+   ```
+   Or directly: `pm2 start ecosystem.config.cjs`
+
+3. **Manage processes**:
+   ```bash
+   pm2 list              # view status
+   npm run pm2:restart   # restart both after deploy
+   npm run pm2:stop      # stop both
+   ```
+
+4. **Set `api_url`** in `_config.yml` – Use your blog's public URL:
+   - If Nginx proxies `/api` to 4001: `api_url: "http://81.68.89.115:4000"` (same origin)
+   - If ports 4000 and 4001 are exposed directly: `api_url: "http://81.68.89.115:4001"`
+
+5. **Nginx proxy (optional)** – To serve blog and API from one port (e.g. 80), add inside `server { }`:
    ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:4000;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+   }
    location /api/ {
        proxy_pass http://127.0.0.1:4001;
        proxy_http_version 1.1;
@@ -76,19 +107,6 @@ Or run both: `npm run dev`
        proxy_set_header X-Real-IP $remote_addr;
        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
    }
-   ```
-
-3. Set `api_url` in `_config.yml` to your blog's public URL (same origin, no extra port):
-   ```yaml
-   comments_lowdb:
-     enable: true
-     api_url: "http://82.156.237.95:4000"   # or "http://82.156.237.95" if on port 80
-   ```
-
-4. Rebuild and reload:
-   ```bash
-   hexo clean && hexo generate
-   sudo systemctl reload nginx
    ```
 
 ---
