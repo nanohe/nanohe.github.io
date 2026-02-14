@@ -63,17 +63,33 @@ Or run both: `npm run dev`
 
 1. Run the comments API on your server (e.g. via pm2):
    ```bash
-   pm2 start npm --name "comments-api" -- run comments-api
+   pm2 start server/comments-api.mjs --name comments-api
+   pm2 save
    ```
 
-2. Set `api_url` in `_config.yml` to your server:
+2. **Nginx proxy** (recommended): Add this inside your `server { }` block so `/api` proxies to the comments API. No need to expose port 4001.
+   ```nginx
+   location /api/ {
+       proxy_pass http://127.0.0.1:4001;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+   }
+   ```
+
+3. Set `api_url` in `_config.yml` to your blog's public URL (same origin, no extra port):
    ```yaml
    comments_lowdb:
      enable: true
-     api_url: "http://82.156.237.95:4001"  # or your API URL
+     api_url: "http://82.156.237.95:4000"   # or "http://82.156.237.95" if on port 80
    ```
 
-3. Rebuild: `hexo clean && hexo generate`
+4. Rebuild and reload:
+   ```bash
+   hexo clean && hexo generate
+   sudo systemctl reload nginx
+   ```
 
 ---
 
