@@ -29,7 +29,7 @@
     "hexo-server": "^3.0.0",
     "hexo-theme-landscape": "^1.0.0",
     "lowdb": "^7.0.1",
-    "express": "^4.21.0",
+    "express": "^5.2.1",
     "cors": "^2.8.5",
     "concurrently": "^9.0.1"
   }
