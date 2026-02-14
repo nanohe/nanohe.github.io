@@ -1,7 +1,0 @@
-# Theme config overrides (hexo-theme-landscape)
-
-# Lowdb comments - stores comments in data/comments.json
-comments_lowdb:
-  enable: true
-  # API URL - use your server URL in production
-  api_url: "http://localhost:4001"
